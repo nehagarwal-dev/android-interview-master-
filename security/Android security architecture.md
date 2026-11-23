@@ -1,4 +1,9 @@
-# 1. Explain Android's Security Architecture and Its Main Layers
+## Table of Contents
+1. [Q1. Explain Android's Security Architecture and Its Main Layers](#q1-explain-androids-security-architecture-and-its-main-layers)
+2. [Q2. Why Do These Security Layers Matter?](#q2-why-do-these-security-layers-matter)
+3. [Q3. Can Two Android Applications Run with the Same UID?](#q3-can-two-android-applications-run-with-the-same-uid-what-are-the-security-implications)
+
+# Q1. Explain Android's Security Architecture and Its Main Layers
 
 Think of **Android security as a building with five locked doors, one inside the other**.
 
@@ -164,7 +169,7 @@ The key material is designed to **never leave** the secure environment. Apps can
 
 ---
 
-# Why Do These Security Layers Matter?
+# Q2. Why Do These Security Layers Matter?
 
 Consider a malicious application installed on an Android device.
 
@@ -211,6 +216,48 @@ The main security layers are:
 5. **Hardware-Backed Security: TEE, KeyMint, and StrongBox**
 
 A one-line way to remember it: **isolate, verify, encrypt, and keep the keys in hardware.**
+
+
+# Q3. Can Two Android Applications Run with the Same UID? What Are the Security Implications?
+
+**Yes**, but only when both apps are signed with the **same certificate** and declare the same `android:sharedUserId` in their manifests.
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sharedUserId="com.example.shared" ... >
+```
+
+If the signatures differ, the second app fails to install. This signature check stops an unrelated app from joining the UID.
+
+## What Changes When Apps Share a UID
+
+- They can read and write each other's private data directories.
+- They can optionally run in the same process and share memory.
+- They share one pool of permissions: if either app holds a permission, both effectively have it.
+
+## Security Implications
+
+| Risk | Why it matters |
+|---|---|
+| Sandbox removed | The kernel no longer separates the apps, so a bug or compromise in one exposes the other |
+| Permission escalation | A low-risk app inherits the camera, contacts or location access of its partner |
+| Larger attack surface | An attacker only needs to compromise the weakest app in the group |
+| Signing key dependency | If the key leaks, an attacker can build an app that joins the shared UID |
+| Hard to undo | The UID cannot change after install, so removing `sharedUserId` later breaks updates or data access |
+
+## Current Status
+
+`sharedUserId` has been **deprecated since Android 10 (API 29)**. Newer versions add `sharedUserMaxSdkVersion` so apps can opt out. Recommended alternatives:
+
+- Bound services / Binder IPC
+- ContentProviders
+- Signature-level permissions
+
+These share only what is needed instead of merging app identities.
+
+## Interview Summary
+
+> Two apps signed with the same key can share a UID via `sharedUserId`, but this removes the sandbox between them, merges their permissions, and makes the shared signing key a single point of failure. It is deprecated in favor of explicit IPC.
 
 The main principle is:
 
