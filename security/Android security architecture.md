@@ -2,6 +2,7 @@
 1. [Q1. Explain Android's Security Architecture and Its Main Layers](#q1-explain-androids-security-architecture-and-its-main-layers)
 2. [Q2. Why Do These Security Layers Matter?](#q2-why-do-these-security-layers-matter)
 3. [Q3. Can Two Android Applications Run with the Same UID?](#q3-can-two-android-applications-run-with-the-same-uid-what-are-the-security-implications)
+4. []()
 
 # Q1. Explain Android's Security Architecture and Its Main Layers
 
@@ -264,3 +265,42 @@ The main principle is:
 > **No single vulnerability should be enough to compromise the entire Android device.**
 
 If one security layer fails, the remaining layers continue limiting the attacker's capabilities.
+
+# Q4. How Does Android's Permission Model Work and What Are the Different Types of Permissions?
+
+A permission is a rule that says: *"this app is allowed to use this feature."* Android checks the rule every time the app tries to use something sensitive, like the camera or location.
+
+## Step by Step
+
+1. **The app asks in advance.** The app lists the permissions it needs in its `AndroidManifest.xml` file.
+
+   ```xml
+   <uses-permission android:name="android.permission.CAMERA" />
+   ```
+
+2. **Android decides how to grant each one.** It depends on the type:
+
+   | Type | Who approves | Example |
+   |---|---|---|
+   | Normal | Nobody, it is automatic | Internet access |
+   | Dangerous | The user, while the app is running | Camera, location, contacts |
+   | Signature | Only apps signed with the same key | System-level features |
+   | Special | The user, in system Settings | Draw over other apps |
+
+3. **The user sees a popup** for dangerous permissions. Choices are **"While using the app"**, **"Only this time"**, or **"Don't allow"**.
+4. **Android enforces it.** When the app calls a protected feature, the system service checks the app's UID (its identity) to see if it has the permission. If not, the call fails with a `SecurityException`.
+5. **The user stays in control.** They can turn a permission off any time in Settings. Android also removes permissions from apps that are not used for a long time.
+
+## Simple Example
+
+A photo app wants to use the camera:
+
+- It declares `CAMERA` in the manifest.
+- At runtime, Android shows a popup.
+- If the user taps **Allow**, the app can open the camera. If the user taps **Don't allow**, the app gets an error and must handle it.
+
+## How It Connects to Security
+
+Permissions are tied to the app's UID. Because every app has its own UID (the sandbox), one app cannot use another app's permissions.
+
+> **Key idea:** The app declares what it needs, the system or the user grants it, and Android checks the app's UID on every use.
