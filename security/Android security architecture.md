@@ -2,7 +2,8 @@
 1. [Q1. Explain Android's Security Architecture and Its Main Layers](#q1-explain-androids-security-architecture-and-its-main-layers)
 2. [Q2. Why Do These Security Layers Matter?](#q2-why-do-these-security-layers-matter)
 3. [Q3. Can Two Android Applications Run with the Same UID?](#q3-can-two-android-applications-run-with-the-same-uid-what-are-the-security-implications)
-4. []()
+4. [Q4. How Does Android's Permission Model Work and What Are the Different Types of Permissions?](#q4-how-does-androids-permission-model-work-and-what-are-the-different-types-of-permissions)
+5. [Q5. What Security Changes Occur When an App Targets a Newer Android SDK?](#q5-what-security-changes-occur-when-an-app-targets-a-newer-android-sdk)
 
 # Q1. Explain Android's Security Architecture and Its Main Layers
 
@@ -304,3 +305,52 @@ A photo app wants to use the camera:
 Permissions are tied to the app's UID. Because every app has its own UID (the sandbox), one app cannot use another app's permissions.
 
 > **Key idea:** The app declares what it needs, the system or the user grants it, and Android checks the app's UID on every use.
+
+# Q5. What Security Changes Occur When an App Targets a Newer Android SDK?
+
+`targetSdkVersion` tells Android which version's rules your app was built for. When a new Android version adds a security restriction, it usually applies it **only to apps that target that version or higher**. Apps that target an older version keep the old behavior through compatibility mode.
+
+So raising the target means the app accepts the stricter rules, which closes old security gaps.
+
+## Why Android Works This Way
+
+- If every new restriction applied to all apps at once, old apps would break.
+- Targeting lets developers move step by step, while Android pushes them forward over time.
+- Google Play requires new apps and updates to target a recent API level (check Google's current deadline on the Play policy page).
+
+## Examples of Security Changes by Target Version
+
+| Target | Change | Why it helps |
+|---|---|---|
+| API 23 (Android 6) | **Runtime permissions**: the user approves dangerous permissions while the app runs | User control instead of all-or-nothing at install |
+| API 24 (Android 7) | Apps no longer trust **user-installed CA certificates** by default. Sharing `file://` URIs throws an error, so apps must use `FileProvider` | Harder to intercept traffic or leak file paths |
+| API 26 (Android 8) | **Background execution limits** and fewer implicit broadcasts | Less hidden background activity and data collection |
+| API 28 (Android 9) | **Cleartext HTTP is blocked** by default | Forces encrypted network traffic |
+| API 29-30 (Android 10-11) | **Scoped storage**, a separate **background location** permission, and **package visibility** filtering | Apps see less of the user's files and installed apps |
+| API 31 (Android 12) | `android:exported` must be set explicitly on components with intent filters. `PendingIntent` must declare mutable or immutable | Stops accidental exposure of components and intent hijacking |
+| API 33 (Android 13) | **Notification permission** and separate **media permissions** (images, video, audio) | Narrower access to personal media |
+| API 34 (Android 14) | Dynamic broadcast receivers must declare exported or not exported. Foreground services must declare a type. Implicit intents to non-exported components are blocked | Fewer ways for other apps to trigger your code |
+
+## Simple Example
+
+An app targeting API 27 can call a plain `http://` URL and it works.
+
+After the developer raises the target to API 28 or higher, the same call fails unless the app opts in through its **Network Security Config**. The developer must switch to HTTPS, which protects users from eavesdropping.
+
+## What a Developer Should Do
+
+1. Read the **"Behavior changes: apps targeting Android X"** page for each new version.
+2. Raise `targetSdk`, then test the affected areas: permissions, storage, networking, and exported components.
+3. Fix what breaks instead of opting out.
+
+## Do Not Confuse the Three SDK Values
+
+| Value | Meaning |
+|---|---|
+| `minSdk` | The oldest Android version the app can run on |
+| `targetSdk` | The version whose behavior rules the app follows |
+| `compileSdk` | The version of the APIs used to compile the code |
+
+## Interview Summary
+
+> Android applies many new security restrictions only to apps that target the new SDK level. Raising `targetSdk` makes an app follow stricter rules (runtime permissions, scoped storage, HTTPS by default, explicit exports), which improves security and keeps old apps from breaking.
